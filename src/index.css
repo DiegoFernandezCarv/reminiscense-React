@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* === PALETA REMINISCENCE (Azul Profundo & Morado Neón) === */
+  
+  /* Color de Acento (Reemplaza al Verde Spotify) */
+  --primary-accent: #7c3aed; /* Violeta Vibrante */
+  --primary-accent-hover: #8b5cf6; /* Violeta más claro */
+  
+  /* Fondos */
+  --bg-main: #050511;      /* El fondo más oscuro (el hueco entre cajas) */
+  --bg-surface: #0f0f1e;   /* El fondo de las cajas (Sidebar/Home) - Antes era #121212 */
+  --bg-card: rgba(30, 30, 50, 0.7); /* Tarjetas con transparencia */
+  --bg-card-hover: rgba(255, 255, 255, 0.08);
+
+  /* Texto */
+  --text-primary: #ffffff;
+  --text-secondary: #a0a0b8; /* Gris azulado */
+  
+  /* Bordes */
+  --border-color: rgba(124, 58, 237, 0.15); /* Borde morado muy sutil */
+  --border-radius: 12px;
+  --border-radius-xl: 20px;
+  
+  /* Gradientes */
+  --accent-gradient: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+  --danger-gradient: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* === SCROLLBAR PERSONALIZADA (MORADA) === */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(124, 58, 237, 0.3); /* Morado semitransparente */
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(124, 58, 237, 0.6); /* Morado más fuerte al hover */
+  }
+
+  /* Firefox */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 58, 237, 0.3) transparent;
+  }
+}
+
+@layer components {
+  /* --- CLASES DE UTILIDAD PARA TU LAYOUT --- */
+  
+  .card-gradient {
+    background: linear-gradient(to bottom right, rgba(15, 15, 30, 0.9), rgba(88, 28, 135, 0.1));
+    border: 1px solid rgba(168, 85, 247, 0.1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: #282828; /* Fallback color */
+  }
+  .card-gradient:hover {
+    background: linear-gradient(to bottom right, #181828, rgba(107, 33, 168, 0.2));
+    box-shadow: 0 25px 50px -12px rgba(168, 85, 247, 0.2);
+    border-color: rgba(168, 85, 247, 0.2);
+  }
+
+  /* Usa esto en MainLayout en lugar de bg-[#050511] */
+  .bg-app-main {
+    background-color: var(--bg-main);
+  }
+
+  /* Usa esto en Sidebar y Main Content en lugar de bg-[#121212] */
+  .bg-surface {
+    background-color: var(--bg-surface);
+  }
+
+  /* Usa esto para botones Play en lugar de bg-green-500 */
+  .btn-play {
+    background-color: var(--primary-accent);
+    color: white;
+    transition: var(--transition);
+    box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+  }
+  
+  .btn-play:hover {
+    background-color: var(--primary-accent-hover);
+    transform: scale(1.05);
+    box-shadow: 0 6px 25px rgba(124, 58, 237, 0.5);
+  }
+
+  /* Tarjetas (Glassmorphism azulado) */
+  .card-glass {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-xl);
+    backdrop-filter: blur(12px);
+  }
+  
+  .card-glass:hover {
+    background: var(--bg-card-hover);
+    border-color: rgba(124, 58, 237, 0.3);
+  }
+
+  /* Texto resaltado (Active/Playing) en lugar de text-green-500 */
+  .text-accent {
+    color: var(--primary-accent-hover);
+  }
+
+  /* Inputs */
+  .input-field {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: rgba(15, 15, 30, 0.6); 
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    color: var(--text-primary);
+    transition: var(--transition);
+  }
+
+  .input-field:focus {
+    outline: none;
+    border-color: var(--primary-accent);
+    box-shadow: 0 0 15px rgba(106, 17, 203, 0.2);
+    background: rgba(15, 15, 30, 0.9);
+  }
+}
+
+/* Utilidades extra */
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Botones */
+  .btn-primary {
+    background: var(--accent-gradient);
+    color: var(--text-primary);
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: var(--transition);
+    box-shadow: 0 4px 15px rgba(106, 17, 203, 0.4);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(37, 117, 252, 0.5);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .btn-spotify {
+    background: black;
+    border: 1px solid var(--border-color);
+    color: white;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: var(--transition);
+  }
+  
+  .btn-spotify:hover {
+    border-color: var(--secondary-blue);
+    background: rgba(0,0,0,0.5);
+    transform: translateY(-3px);
+  }
+
+  .link-accent {
+    color: var(--text-secondary);
+    transition: var(--transition);
+  }
+  
+  .link-accent:hover {
+    color: var(--secondary-blue);
+    text-shadow: 0 0 8px rgba(37, 117, 252, 0.6);
+  }

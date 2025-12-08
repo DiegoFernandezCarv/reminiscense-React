@@ -3,11 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { musicService } from '../api/music';
 import toast from 'react-hot-toast';
 
-/**
- * Hook personalizado para gestionar los datos de la biblioteca musical
- * Proporciona funcionalidades de consulta, filtrado, búsqueda y sincronización
- * para playlists y artistas favoritos.
- */
 export const useLibraryData = () => {
   const queryClient = useQueryClient();
   
@@ -31,7 +26,7 @@ export const useLibraryData = () => {
     }),
     onMutate: () => toast.loading('Sincronizando...', { id: 'sync-toast' }),
     onSuccess: (data) => {
-        toast.success(`Sincronizado: ${data.results?.playlists_synced || 0} playlists y ${data.results?.artists_synced || 0} artistas`, { id: 'sync-toast' });
+        toast.success(`Sincronizado: ${data.results?.playlists_synced || 0} playlists`, { id: 'sync-toast' });
         queryClient.invalidateQueries(['my-playlists']);
         queryClient.invalidateQueries(['favorite-artists']);
     },
@@ -42,27 +37,38 @@ export const useLibraryData = () => {
     const rawPlaylists = Array.isArray(playlistsData) ? playlistsData : playlistsData?.results || [];
     const rawArtists = Array.isArray(artistsData) ? artistsData : artistsData?.results || [];
 
-    const cleanPlaylists = rawPlaylists.map((p, index) => ({
-        ...p,
-        safeId: p.playlist_id || p.id || `temp-pl-${index}`,
-        uiTitle: p.name || 'Sin nombre',
-        uiSubtitle: `Playlist • ${p.owner || 'Tú'}`,
-        uiImage: p.cover_image_url,
-        uiType: 'playlist',
-        uiPath: `/playlist/${p.playlist_id || p.id}`
-    }));
+    const cleanPlaylists = rawPlaylists.map((p, index) => {
+        const spotifyId = p.spotify_id || (p.id && p.id.length > 10 ? p.id : null); // Validación básica de ID
+        const uri = p.uri || (spotifyId ? `spotify:playlist:${spotifyId}` : null);
+
+        return {
+            ...p,
+            safeId: p.playlist_id || p.id || `temp-pl-${index}`,
+            uiTitle: p.name || 'Sin nombre',
+            uiSubtitle: `Playlist • ${p.owner || 'Tú'}`,
+            uiImage: p.cover_image_url || p.image || p.image_url,
+            uiType: 'playlist',
+            uiPath: `/playlist/${p.playlist_id || p.id}`,
+            
+            // Agregamos propiedades críticas para la reproducción
+            uri: uri,
+            spotify_id: spotifyId,
+            spotify_uri: uri
+        };
+    });
 
     const cleanArtists = rawArtists.map((item, index) => {
         const artistObj = item.artist || item;
+        const artistId = artistObj.id || artistObj.pk || `temp-art-${index}`;
         return {
             ...item,
-            artist: { ...artistObj, id: artistObj.id || artistObj.pk || `temp-art-${index}` },
-            safeId: artistObj.id || artistObj.pk || `temp-art-${index}`,
+            artist: { ...artistObj, id: artistId },
+            safeId: artistId,
             uiTitle: artistObj.name || 'Artista desconocido',
             uiSubtitle: 'Artista',
             uiImage: artistObj.image_url || artistObj.image,
             uiType: 'artist',
-            uiPath: `/artist/${artistObj.id || artistObj.pk}`
+            uiPath: `/artist/${artistId}`
         };
     });
 
@@ -79,12 +85,12 @@ export const useLibraryData = () => {
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       items = items.filter(item => 
-        item.uiTitle.toLowerCase().includes(query) || 
-        item.uiSubtitle.toLowerCase().includes(query)
+        (item.uiTitle || '').toLowerCase().includes(query) || 
+        (item.uiSubtitle || '').toLowerCase().includes(query)
       );
     }
 
-    return items.sort((a, b) => a.uiTitle.localeCompare(b.uiTitle));
+    return items.sort((a, b) => (a.uiTitle || '').localeCompare(b.uiTitle || ''));
   }, [cleanPlaylists, cleanArtists, activeFilter, searchQuery]);
 
   return {

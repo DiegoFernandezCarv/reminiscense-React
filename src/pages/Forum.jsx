@@ -99,7 +99,7 @@ const ForumPage = () => {
       <div className="flex flex-col gap-6 pt-4 px-6 md:px-8">
         
         {/* --- BARRA DE NAVEGACIÓN STICKY --- */}
-        <div className="flex items-center gap-3 sticky top-0 z-10 py-2 -mx-2 px-2 bg-[#121212]/95 backdrop-blur-sm">
+        <div className="flex items-center gap-3 sticky top-0 z-10 py-2 -mx-2 px-2  backdrop-blur-sm">
           {navFilters.map((filter) => (
             <button
               key={filter.label}

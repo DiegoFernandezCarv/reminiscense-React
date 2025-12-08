@@ -405,5 +405,65 @@ export const musicService = {
   getSongsByGenre: async (genreId) => {
     const response = await api.get(`/api/music/genres/${genreId}/songs/`);
     return response.data;
-  }
+  },
+
+    /**
+   * Obtiene las playlists que contienen una canción específica
+   * @param {string|number} songId - ID de la canción
+   * @returns {Promise<{song_id: string, playlist_ids: Array}>}
+   */
+  getSongPlaylists: async (songId) => {
+    const response = await api.get(`/api/music/songs/${songId}/playlists/`);
+    return response.data;
+  },
+
+    /**
+   * Agrega una canción a una playlist
+   * @param {string|number} playlistId - ID de la playlist
+   * @param {string|number} songId - ID de la canción (Spotify ID o PK)
+   */
+  addSongToPlaylist: async (playlistId, songId) => {
+    try {
+      const response = await api.post(`/api/music/playlists/${playlistId}/add_song/`, {
+        song_id: songId
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error agregando canción:', error.response?.data);
+      throw error;
+    }
+  },
+  
+  /**
+   * Elimina una canción de una playlist
+   * @param {string|number} playlistId - ID de la playlist
+   * @param {string|number} songId - ID de la canción (Spotify ID o PK)
+   */
+  removeSongFromPlaylist: async (playlistId, songId) => {
+    try {
+      const response = await api.post(`/api/music/playlists/${playlistId}/remove_song/`, {
+        song_id: songId
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error eliminando canción:', error.response?.data);
+      throw error;
+    }
+  },
+  
+  /**
+   * Obtiene las playlists que contienen una canción específica
+   * @param {string|number} songId - ID de la canción
+   * @returns {Promise<{song_id: string, playlist_ids: Array}>}
+   */
+  getSongPlaylists: async (songId) => {
+    try {
+      const response = await api.get(`/api/music/songs/${songId}/playlists/`);
+      return response.data;
+    } catch (error) {
+      console.error('Error obteniendo playlists:', error);
+      // Retornar array vacío en caso de error para no romper la UI
+      return { song_id: songId, playlist_ids: [] };
+    }
+  },
 };

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import AppRoutes from './routes/AppRoutes';
 import useSpotifySDK from './hooks/useSpotifySDK';
-import { useAuthStore } from './store/authStore'; // ← AÑADIR
+import { useAuthStore } from './store/authStore'; 
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,7 +17,7 @@ const queryClient = new QueryClient({
 });
 
 const AppContent = () => {
-  const { checkAuth, isLoading } = useAuthStore(); // ← AÑADIR
+  const { checkAuth, isLoading } = useAuthStore();
   
   // Verificar autenticación al montar
   useEffect(() => {

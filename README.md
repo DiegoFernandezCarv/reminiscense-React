@@ -54,15 +54,13 @@
 
 ### Frontend
 - **React 18**
-- **Vite** como bundler y dev server
 - **React Router v6** para navegación
 - **Redux Toolkit** / **Context API** para estado global
 - **Tailwind CSS** para estilos
 - **Axios** para peticiones HTTP
-- **React Query** para gestión de datos
 
 ### Backend (si aplica)
-- **Node.js** con Express
+- **Django**  
 - **PostgreSQL** para base de datos
 - **JWT** para autenticación
 

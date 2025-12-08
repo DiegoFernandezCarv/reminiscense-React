@@ -209,7 +209,7 @@ const Artist = () => {
             className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-700 group-hover:scale-105"
             style={{ backgroundImage: `url(${artistImage})` }}
           >
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
+            <div className="absolute inset-0 backdrop-blur-[2px]"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e27] via-[#0a0e27]/20 to-transparent"></div>
           </div>
 
@@ -240,7 +240,7 @@ const Artist = () => {
           <div className="flex items-center gap-6 py-8">
             {/* Botón de reproducción */}
             <button 
-              className="w-14 h-14 bg-green-500 rounded-full flex items-center justify-center hover:scale-105 hover:bg-green-400 transition-all shadow-lg"
+              className="w-14 h-14 bg-purple-500 rounded-full flex items-center justify-center hover:scale-105 hover:bg-green-400 transition-all shadow-lg"
               onClick={handlePlayTopTracks}
               aria-label={`Reproducir canciones populares de ${artist.name}`}
             >

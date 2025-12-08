@@ -293,7 +293,7 @@ const AlbumPage = () => {
       )}
 
       {/* --- CONTENIDO PRINCIPAL --- */}
-      <div className="px-8 py-6 bg-gradient-to-b from-[#121212]/50 to-[#121212]">
+      <div className="px-8 py-6 bg-gradient-to-b">
         
         {/* Barra de Herramientas del Álbum */}
         <div className="flex items-center justify-between mb-8">
@@ -316,7 +316,6 @@ const AlbumPage = () => {
             </button>
             
             <button 
-              onClick={handleShareAlbum} 
               className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors group"
               aria-label="Compartir álbum"
             >
@@ -332,14 +331,6 @@ const AlbumPage = () => {
               aria-label="Compartir"
             >
               <Share2 size={16} /> <span className="hidden md:inline">Compartir</span>
-            </button>
-            
-            <button 
-              onClick={handleAddToPlaylist} 
-              className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-sm"
-              aria-label="Agregar a playlist"
-            >
-              <PlusCircle size={16} /> <span className="hidden md:inline">Agregar</span>
             </button>
             
             {album?.available_markets?.length > 0 && (

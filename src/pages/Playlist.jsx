@@ -160,7 +160,7 @@ const Playlist = () => {
       />
 
       {/* === CONTENIDO PRINCIPAL (ACCIONES Y LISTA) === */}
-      <div className="px-8 pb-10 bg-gradient-to-b from-[#121212]/50 to-[#121212] min-h-[500px]">
+      <div className="px-8 pb-10 bg-gradient-to-bmin-h-[500px]">
         
         {/* --- BOTONES DE ACCIÓN --- */}
         <div className="flex items-center gap-4 py-6 mb-2">

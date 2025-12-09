@@ -16,6 +16,7 @@ import AlbumPage from '../pages/AlbumPage';
 import MusicPage from '../pages/Music';
 import ForumPage from '../pages/Forum'; 
 import Queue from '../pages/Queue';
+import TopicDetail from '../pages/TopicDetail';
 
 const PrivateRoute = ({ children }) => {
   const { isAuthenticated } = useAuthStore();
@@ -45,6 +46,7 @@ const AppRoutes = () => {
       <Route path="/playlist/:id" element={<Playlist />} />
       <Route path="album/:id" element={<AlbumPage />} />
       <Route path="/queue" element={<PrivateRoute><Queue /></PrivateRoute>} />
+      <Route path="/forum/topic/:id" element={<PrivateRoute><TopicDetail /></PrivateRoute>} />
 
       
       {/* Ruta 404 */}

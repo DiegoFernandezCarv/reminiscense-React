@@ -1,29 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Library, Music4, ListMusic, Plus, Search, Mic2, X, ListFilter } from 'lucide-react';
+import { Library, Music4, ListMusic, Plus, Search, Mic2, X, ListFilter, MessageSquare } from 'lucide-react'; // <-- Agregué MessageSquare
 import { useLibraryData } from '../../hooks/useLibraryData';
 import HighlightedText from '../common/HighlightedText';
 import DropdownMenu from '../common/DropdownMenu';
 
-/**
- * Componente Sidebar (Barra Lateral)
- * 
- * Gestiona la navegación y visualización de la biblioteca del usuario.
- * Muestra artistas, playlists y álbumes con filtrado, búsqueda y ordenamiento.
- * 
- * Funcionalidades principales:
- * - Filtrado por tipo (Playlists/Artistas)
- * - Búsqueda en tiempo real
- * - Ordenamiento (Recientes, Alfabético, por Creador, por Fecha)
- * - Navegación con IDs externos (Spotify) priorizados sobre IDs locales
- * - Resaltado visual del item activo basado en la URL actual
- * 
- * Manejo especial de estructuras de datos:
- * - Items normales: { spotify_id, id, type, uiTitle, ... }
- * - Items de favoritos: { artist: { spotify_id, artist_id, ... }, ... }
- * 
- * @component
- */
 const Sidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,14 +24,12 @@ const Sidebar = () => {
     setSearchQuery
   } = useLibraryData();
 
-  // Auto-focus en input de búsqueda cuando se abre
   useEffect(() => {
     if (isSearchOpen && inputRef.current) {
       setTimeout(() => inputRef.current.focus(), 100);
     }
   }, [isSearchOpen]);
 
-  // Abrir búsqueda si hay query activa
   useEffect(() => {
     if (searchQuery && !isSearchOpen) setIsSearchOpen(true);
   }, [searchQuery]);
@@ -61,40 +40,22 @@ const Sidebar = () => {
     navigate('/library');
   };
 
-  /**
-   * Maneja la navegación al hacer clic en un item del Sidebar
-   * 
-   * @param {Object} item - Item de la biblioteca (artista, playlist o álbum)
-   * 
-   * Estructura de items esperada:
-   * - Items normales: { spotify_id, id, type, ... }
-   * - Items de favoritos: { artist: { spotify_id, artist_id, ... }, type, ... }
-   * 
-   * Prioridad de IDs para navegación:
-   * 1. spotify_id (nivel raíz o dentro de .artist)
-   * 2. provider_id 
-   * 3. artist_id (para artistas anidados)
-   * 4. id (IDs locales de BD)
-   * 5. safeId (fallback temporal)
-   */
-  const handleItemNavigation = (item) => {
-    // Extraer datos del artista si vienen en estructura anidada (favoritos)
-    const artistData = item.artist || item;
-    
-    // Buscar ID válido con orden de prioridad
-    const navigationId = 
-      item.spotify_id ||        // ID de Spotify en nivel raíz
-      artistData.spotify_id ||  // ID de Spotify en objeto anidado
-      item.provider_id ||       // ID de proveedor externo
-      artistData.artist_id ||   // ID de artista en objeto anidado
-      item.id ||                // ID local de base de datos
-      artistData.id ||          // ID local en objeto anidado
-      item.safeId;              // ID temporal generado como fallback
-    
-    // Determinar tipo de contenido
-    const type = item.type || item.uiType; 
+  const handleForumClick = () => {
+    navigate('/forum');
+  };
 
-    // Construir ruta de navegación
+  const handleItemNavigation = (item) => {
+    const artistData = item.artist || item;
+    const navigationId = 
+      item.spotify_id ||        
+      artistData.spotify_id ||  
+      item.provider_id ||       
+      artistData.artist_id ||   
+      item.id ||                
+      artistData.id ||          
+      item.safeId;              
+    
+    const type = item.type || item.uiType; 
     let targetPath = '';
     
     if (type === 'artist') {
@@ -112,39 +73,14 @@ const Sidebar = () => {
     }
   };
 
-  /**
-   * Determina si un item está activo basándose en la URL actual
-   * 
-   * @param {Object} item - Item de la biblioteca
-   * @returns {boolean} - true si el item corresponde a la página actual
-   * 
-   * Compara el ID del item con el ID en la URL actual.
-   * Maneja estructuras anidadas (favoritos) buscando IDs en ambos niveles.
-   * 
-   * Ejemplos de URLs válidas:
-   * - /artist/6f7UIM59MQy6y0bJmQcRNe (Spotify ID)
-   * - /playlist/37i9dQZF1DX... (Playlist ID)
-   * - /album/3KyVcddATClQKIdtaap4bV (Album ID)
-   */
   const isItemActive = (item) => {
     const currentPath = location.pathname.replace(/\/$/, "");
-    const type = item.type || item.uiType;
-    
-    // Validar que estamos en la ruta del tipo correcto
-    if (type === 'artist' && !currentPath.startsWith('/artist/')) return false;
-    if (type === 'playlist' && !currentPath.startsWith('/playlist/')) return false;
-    if (type === 'album' && !currentPath.startsWith('/album/')) return false;
-    
-    // Extraer el ID de la URL actual (último segmento)
     const pathParts = currentPath.split('/');
     const urlId = pathParts[pathParts.length - 1];
     
     if (!urlId) return false;
     
-    // Extraer datos anidados si existen (caso de favoritos)
     const artistData = item.artist || item;
-    
-    // Obtener el ID que se usaría para navegación (misma lógica que handleItemNavigation)
     const itemNavigationId = String(
       item.spotify_id || 
       artistData.spotify_id ||
@@ -155,22 +91,9 @@ const Sidebar = () => {
       item.safeId || 
       ''
     );
-    
-    // Comparación estricta: el item está activo solo si su ID coincide exactamente
     return itemNavigationId === urlId;
   };
 
-  /**
-   * Ordena los items según la opción seleccionada
-   * 
-   * Opciones disponibles:
-   * - recents: Orden original (sin modificar)
-   * - alphabetical: Orden alfabético por título
-   * - creator: Orden alfabético por creador/subtítulo
-   * - added: Orden por fecha de agregado (más reciente primero)
-   * 
-   * @returns {Array} Items ordenados según la opción activa
-   */
   const getSortedItems = () => {
     if (!displayedItems) return [];
     const items = [...displayedItems];
@@ -184,7 +107,6 @@ const Sidebar = () => {
         return items.sort((a, b) => {
            const dateA = new Date(a.added_at || 0).getTime();
            const dateB = new Date(b.added_at || 0).getTime();
-           // Si no hay fecha, usar ID como proxy de antigüedad
            if (dateA === dateB) return (b.id || 0) - (a.id || 0);
            return dateB - dateA; 
         });
@@ -205,12 +127,17 @@ const Sidebar = () => {
 
   const currentSortLabel = sortOptions.find(opt => opt.value === sortOption)?.label || 'Recientes';
 
+  // Verificar si estamos en la ruta del foro para resaltar el botón
+  const isForumActive = location.pathname === '/forum';
+
   return (
     <aside className="w-full h-full bg-surface rounded-lg text-gray-300 flex flex-col overflow-hidden select-none">
       
       {/* HEADER */}
       <div className="p-5 pb-3 flex-shrink-0 shadow-sm z-10">
-        <div className="flex items-center justify-between mb-4">
+        
+        {/* BOTÓN BIBLIOTECA */}
+        <div className="flex items-center justify-between mb-2">
           <button 
             onClick={handleLibraryClick}
             className="flex items-center gap-3 hover:text-white transition-colors group outline-none"
@@ -223,6 +150,18 @@ const Sidebar = () => {
             <Plus size={18} />
           </button>
         </div>
+
+        {/* --- NUEVO BOTÓN FORO --- */}
+        <div className="flex items-center justify-between mb-4">
+          <button 
+            onClick={handleForumClick}
+            className={`flex items-center gap-3 transition-colors group outline-none ${isForumActive ? 'text-green-500' : 'hover:text-white'}`}
+          >
+            <MessageSquare size={24} className={`${isForumActive ? 'text-green-500' : 'text-gray-400 group-hover:text-white'} transition-colors`} />
+            <span className="font-bold text-[15px]">Comunidad</span>
+          </button>
+        </div>
+        {/* ------------------------ */}
 
         {/* FILTROS */}
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">

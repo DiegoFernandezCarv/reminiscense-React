@@ -130,7 +130,7 @@ const MusicPage = () => {
   const MiniCard = ({ item, type }) => (
     <div 
       onClick={() => navigate(item.uiPath || `/playlist/${item.playlist_id || item.id}`)}
-      className="group relative flex items-center bg-[#2a2a2a] hover:bg-[#858383] rounded-md overflow-hidden cursor-pointer transition-all duration-300 h-16 pr-4 shadow-md gap-4 select-none"
+      className="group relative flex items-center hover:bg-[#858383] rounded-md overflow-hidden cursor-pointer transition-all duration-300 h-16 pr-4 shadow-md gap-4 select-none"
       role="button"
       tabIndex={0}
       aria-label={`Ir a playlist: ${item.uiTitle || item.name}`}
@@ -242,7 +242,7 @@ const MusicPage = () => {
             </div>
 
             {/* Contenedor con diseño de box condensado */}
-            <div className="bg-[#181818]/60 border border-white/5 rounded-2xl p-2 backdrop-blur-sm">
+            <div className="bg-[#090139] border border-white/5 rounded-2xl p-2 backdrop-blur-sm">
               <div className="flex flex-col">
                 {recentTracks.map((item, index) => {
                   // Normalización de datos para SongCard (Raw Track -> Clean Track)

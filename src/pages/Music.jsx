@@ -44,7 +44,8 @@ const MusicPage = () => {
   const navFilters = [
     { label: 'Todo', path: '/', isActive: false },
     { label: 'Música', path: '/music', isActive: true },
-    { label: 'Foro', path: '/forum', isActive: false }
+    { label: 'Foro', path: '/forum', isActive: false },
+    { label: 'Mapa', path: '/map', isActive: false }
   ];
 
   // ========== CONSULTAS DE DATOS (DATA FETCHING) ==========
@@ -173,20 +174,16 @@ const MusicPage = () => {
     <MainLayout>
       <div className="flex flex-col gap-8 pt-4 px-6 md:px-8 pb-20">
         
-        {/* === NAVEGACIÓN SUPERIOR (Filtros de sección) === */}
-        <div 
-          className="flex items-center gap-3 sticky top-0 z-20 py-2 -mx-2 px-2 backdrop-blur-sm"
-          role="tablist"
-          aria-label="Secciones principales de la aplicación"
-        >
+{/* --- NAVEGACIÓN SUPERIOR (Estilo Home corregido) --- */}
+        <div className="flex items-center gap-3 py-2 mb-4" role="tablist" aria-label="Filtros de navegación principal">
           {navFilters.map((filter) => (
             <button
               key={filter.label}
               onClick={() => navigate(filter.path)}
-              className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all border ${
+              className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
                 filter.isActive
-                  ? 'bg-white text-black border-white'
-                  : 'bg-white/10 text-white border-transparent hover:bg-white/20'
+                  ? 'bg-white text-black' // Estilo Activo (Igual a Home)
+                  : 'bg-gray-800 text-white hover:bg-gray-700' // Estilo Inactivo (Igual a Home)
               }`}
               role="tab"
               aria-selected={filter.isActive}

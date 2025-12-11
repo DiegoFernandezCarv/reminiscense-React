@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSpotify } from '../hooks/useSpotify';
 import MainLayout from '../components/layout/MainLayout';
 import { Music, LogIn, Library, Clock, Heart, MessageCircle, Map } from 'lucide-react';
+import MapPage from './Map';
 
 /**
  * Componente Home - Página Principal / Dashboard de la aplicación
@@ -56,7 +57,8 @@ const Home = () => {
   const navFilters = [
     { label: 'Todo', path: '/', isActive: true },
     { label: 'Música', path: '/music', isActive: false },
-    { label: 'Foro', path: '/forum', isActive: false }
+    { label: 'Foro', path: '/forum', isActive: false },
+    { label: 'Mapa', path: '/map', isActive: false }
   ];
 
   /**
@@ -140,7 +142,7 @@ const Home = () => {
     { 
       icon: Map, 
       label: 'Encuentros Comunidad', 
-      path: '/meetups',
+      path: '/map',
       gradient: 'from-pink-500 to-rose-600' 
     }
   ];

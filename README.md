@@ -1,9 +1,9 @@
-
 # 🎵 Réminiscense - Plataforma de Streaming Musical y Comunidad
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![React](https://img.shields.io/badge/React-18.2.0-61DAFB?logo=react)
 ![Spotify API](https://img.shields.io/badge/Spotify%20API-1.0.0-1DB954?logo=spotify)
+![Google Maps](https://img.shields.io/badge/Google%20Maps%20API-Latest-4285F4?logo=google-maps)
 ![Vite](https://img.shields.io/badge/Vite-5.0.0-646CFF?logo=vite)
 
 **Réminiscense** es una plataforma innovadora que combina el streaming musical (mediante la API de Spotify) con herramientas de comunidad para fomentar la interacción entre artistas y oyentes. Más que un reproductor, es un espacio donde la música se convierte en una experiencia social colaborativa.
@@ -12,6 +12,7 @@
 
 ## 📌 Tabla de Contenidos
 
+- [🔥 Novedades Recientes](#-novedades-recientes)
 - [✨ Características principales](#-características-principales)
 - [🛠️ Stack Tecnológico](#️-stack-tecnológico)
 - [📁 Estructura del Proyecto](#-estructura-del-proyecto)
@@ -22,7 +23,26 @@
 - [🤝 Contribución](#-contribución)
 - [📄 Licencia](#-licencia)
 - [👨‍💻 Autores](#-autores)
-- [📚 Referencias Académicas](#-referencias-académicas)
+
+---
+
+## 🔥 Novedades Recientes
+
+Hemos implementado nuevas módulos sociales y de geolocalización para enriquecer la experiencia del usuario:
+
+### 🗺️ **Mapa Interactivo y Rutas**
+Integración completa con **Google Maps Platform**.
+- **Geolocalización en tiempo real:** Ubica tu posición actual en el mapa de la ciudad (Pamplona).
+- **Cálculo de Rutas:** Obtén distancias y tiempos estimados de viaje hacia puntos de interés (Campus universitario, parques) usando la *Distance Matrix API*.
+- **Modos de Viaje:** Filtra rutas por conducción 🚗, caminata 🚶, bicicleta 🚲 o transporte público 🚌.
+- **Lugares Guardados:** Acceso rápido a ubicaciones predefinidas de la comunidad.
+
+### 💬 **Foro de Discusión Dinámico**
+Un espacio renovado para el debate musical.
+- **Creación de Temas:** Modal intuitivo para iniciar nuevas discusiones por categorías.
+- **Vista de Detalle (Chat-style):** Interfaz de lectura fluida para los hilos de conversación.
+- **Interacción en Tiempo Real:** Respuestas instantáneas y validación de usuarios autenticados.
+- **Categorización:** Organización por etiquetas (Música, Eventos, General) recuperadas dinámicamente desde el backend.
 
 ---
 
@@ -36,39 +56,37 @@
 - Recomendaciones basadas en gustos y actividad comunitaria
 
 ### 👥 **Comunidad Interactiva**
-- Perfiles de usuario personalizados
-- Foros de discusión por género, artista o canción
-- Sistema de comentarios y valoraciones
-- Eventos musicales virtuales y presenciales
-- Conexión directa entre artistas emergentes y su audiencia
+- **Sistema de Foros:** Categorías dinámicas, creación de posts y respuestas anidadas.
+- **Geolocalización Social:** Encuentra eventos y puntos de reunión musical en el mapa interactivo.
+- **Perfiles de usuario personalizados:** Historial y contribuciones.
+- **Navegación por Filtros:** Sistema de pestañas rápidas (Todo, Música, Foro, Mapa) para una UX fluida.
 
 ### 🎨 **Experiencia de Usuario**
 - Interfaz moderna y responsive (mobile-first)
 - Diseño intuitivo con modo claro/oscuro
-- Navegación fluida y optimizada
-- Notificaciones en tiempo real
+- Uso de **Lucide React** para iconografía moderna
+- Notificaciones y estados de carga animados
 
 ---
 
 ## 🛠️ Stack Tecnológico
 
 ### Frontend
-- **React 18**
-- **React Router v6** para navegación
-- **Redux Toolkit** / **Context API** para estado global
+- **React 18** & **Vite**
+- **React Router v6** para navegación SPA
+- **Zustand** (Store de autenticación) / Context API
 - **Tailwind CSS** para estilos
-- **Axios** para peticiones HTTP
+- **Fetch API** nativa para consumo de servicios
 
-### Backend (si aplica)
-- **Django**  
+### Backend
+- **Django REST Framework** (API de Foros y Usuarios)
 - **PostgreSQL** para base de datos
-- **JWT** para autenticación
+- **JWT** (JSON Web Tokens) para seguridad y sesiones
 
 ### APIs y Servicios Externos
-- **Spotify Web API** (streaming musical)
-
-### Herramientas de Desarrollo
-- **ESLint** y **Prettier** para calidad de código
+- **Spotify Web API** (Streaming y Metadata)
+- **Google Maps JavaScript API** (Mapas y Marcadores avanzados)
+- **Google Distance Matrix API** (Cálculo de rutas)
 
 ---
 
@@ -88,7 +106,7 @@ reminiscense-react/
 │   ├── utils/
 │   ├── App.css
 │   ├── App.jsx
-│   ├── indexcss
+│   ├── index.css
 │   └── main.jsx
 ├── .env
 ├── .gitignore
@@ -109,6 +127,7 @@ reminiscense-react/
 ### Prerrequisitos
 - Node.js 18+ y npm/yarn/pnpm
 - Cuenta de desarrollador en [Spotify Dashboard](https://developer.spotify.com/dashboard)
+- API Key de [Google Cloud Platform](https://console.cloud.google.com/) con Maps JS y Distance Matrix habilitados.
 
 ### Pasos de instalación
 
@@ -121,67 +140,64 @@ reminiscense-react/
 2. **Instalar dependencias**
    ```bash
    npm install
-   # o
-   yarn install
-   # o
-   pnpm install
    ```
 
 3. **Configurar variables de entorno**
-   ```bash
-   cp .env.example .env.local
+   Crea un archivo `.env` en la raíz basado en el ejemplo:
+   ```env
+   VITE_SPOTIFY_CLIENT_ID=tu_cliente_id_spotify
+   VITE_SPOTIFY_REDIRECT_URI=http://localhost:5173/callback
+   VITE_GOOGLE_MAPS_API_KEY=tu_api_key_google_maps
+   VITE_API_URL=http://127.0.0.1:8000/api
    ```
-   Editar `.env.local` con tus credenciales.
 
 4. **Iniciar servidor de desarrollo**
    ```bash
    npm run dev
-   # o
-   yarn dev
-   # o
-   pnpm dev
    ```
 
-5. **Abrir en el navegador**
-   ```
-   http://localhost:5173
-   ```
+---
+
+## ⚙️ Variables de Entorno
+
+Las siguientes variables deben configurarse en el archivo `.env`:
+
+| Variable | Descripción | Ejemplo |
+|----------|-------------|---------|
+| `VITE_SPOTIFY_CLIENT_ID` | ID de cliente de la aplicación Spotify | `abc123def456ghi789jkl012` |
+| `VITE_SPOTIFY_REDIRECT_URI` | URI de redirección para autenticación Spotify | `http://localhost:5173/callback` |
+| `VITE_GOOGLE_MAPS_API_KEY` | Clave API para Google Maps Platform | `AIzaSyABC123Def456Ghi789Jkl012` |
+| `VITE_API_URL` | URL base del backend Django | `http://127.0.0.1:8000/api` |
 
 ---
 
 ## 📖 Uso de la API de Spotify
 
-### Autenticación
-Réminiscense utiliza el **Authorization Code Flow** de Spotify:
+Para utilizar las funcionalidades de streaming musical:
 
-1. El usuario inicia sesión con su cuenta de Spotify
-2. Se obtiene un token de acceso con scopes específicos:
-   - `user-read-private` (información del perfil)
-   - `user-read-email` (email del usuario)
-   - `user-library-read` (biblioteca del usuario)
-   - `playlist-read-private` (playlists privadas)
-   - `user-modify-playback-state` (control de reproducción)
+1. Regístrate en el [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+2. Crea una nueva aplicación
+3. Añade `http://localhost:5173/callback` a las URIs de redirección
+4. Copia el Client ID y pégalo en `VITE_SPOTIFY_CLIENT_ID`
+5. La autenticación se maneja automáticamente mediante el flujo OAuth2
 
 ---
 
-## 👥 Funcionalidades de Comunidad
+## 👥 Funcionalidades de Comunidad (Detalle)
 
-### Foros de Discusión
-- **Categorías:** Géneros musicales, artistas, álbumes
-- **Hilos:** Discusión específica por tema
-- **Votación:** Sistema de upvote/downvote
-- **Moderación:** Herramientas para administradores
+### 💬 Foros
 
-### Eventos Musicales
-- **Virtuales:** Listening parties, Q&A con artistas
-- **Presenciales:** Conciertos, meetups (geolocalización)
-- **Calendario:** Integración con Google Calendar
-- **Recordatorios:** Notificaciones push/email
+El módulo ForumPage se conecta a una API Django para renderizar categorías y temas.
 
-### Perfiles de Usuario
-- **Artistas:** Portfolio, biografía, discografía
-- **Oyentes:** Historial, playlists, contribuciones
-- **Verificación:** Sistema de verificación para artistas
+- **Seguridad:** Solo los usuarios con token válido (JWT) pueden crear temas (POST `/api/forum/topics/`) o responder (POST `/api/forum/posts/`).
+- **Navegación:** Al hacer clic en un tema, se navega a TopicDetail, donde se carga el hilo completo de la conversación.
+
+### 🗺️ Mapa y Encuentros
+
+El módulo MapPage utiliza la última versión de la librería de marcadores de Google (AdvancedMarkerElement).
+
+- **Límites:** El mapa está restringido visualmente a los límites de la ciudad configurada (ej. Pamplona).
+- **Rutas:** Al seleccionar un destino o hacer clic en el mapa, si el usuario ha compartido su ubicación, se calcula la mejor ruta automáticamente.
 
 ---
 
@@ -189,86 +205,30 @@ Réminiscense utiliza el **Authorization Code Flow** de Spotify:
 
 ¡Las contribuciones son bienvenidas! Sigue estos pasos:
 
-1. **Fork** el repositorio
-2. Crea una **rama** para tu feature (`git checkout -b feature/AmazingFeature`)
-3. **Commit** tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un **Pull Request**
-
-### Guía de estilo de código
-- Usamos **ESLint** y **Prettier** configurados
-- Sigue la convención de commits [Conventional Commits](https://www.conventionalcommits.org/)
-- Escribe tests para nuevas funcionalidades
-- Documenta cambios importantes en la API
+1. Fork el repositorio
+2. Crea una rama (`git checkout -b feature/AmazingFeature`)
+3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
+4. Push a la rama (`git push origin feature/AmazingFeature`)
+5. Abre un Pull Request
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
-
-```
-MIT License
-
-Copyright (c) 2025 Réminiscense Team
-
-Se concede permiso, libre de cargos, a cualquier persona que obtenga una copia
-de este software y de los archivos de documentación asociados (el "Software"),
-a utilizar el Software sin restricción, incluyendo sin limitación los derechos
-a usar, copiar, modificar, fusionar, publicar, distribuir, sublicenciar, y/o vender
-copias del Software, y a permitir a las personas a las que se les proporcione el Software
-a hacer lo mismo...
-```
+Este proyecto está bajo la Licencia MIT.
 
 ---
 
 ## 👨‍💻 Autores
 
 ### Equipo de Desarrollo
-- **Carlos Julio Vergel Wilches** - [carlosjuliovergelwilches@gmail.com](mailto:carlosjuliovergelwilches@gmail.com)
-- **Duvan Arley Ramirez Duran** - [duvanramirezja10@gmail.com](mailto:duvanramirezja10@gmail.com)
-- **Diego Alejandro Fernandez Carvajal** - [fernandezdiego1003.faria@gmail.com](mailto:fernandezdiego1003.faria@gmail.com)
+- **Carlos Julio Vergel Wilches** - carlosjuliovergelwilches@gmail.com
+- **Duvan Arley Ramirez Duran** - duvanramirezja10@gmail.com
+- **Diego Alejandro Fernandez Carvajal** - fernandezdiego1003.faria@gmail.com
 
 ### Institución
-**Universidad de Pamplona** - Colombia  
-*Facultad de Ingenierías y Arquitectura*  
-*Programa de Ingeniería de Sistemas*
+- **Universidad de Pamplona - Colombia**
+- Facultad de Ingenierías y Arquitectura
+- Programa de Ingeniería de Sistemas
 
-### Agradecimientos
-- **Spotify** por proporcionar una API robusta para desarrolladores
-- **Comunidad de React** por las herramientas y librerías de código abierto
-- **Nuestros mentores y profesores** por la guía académica
-
----
-
-## 📚 Referencias Académicas
-
-Este proyecto se basa en investigaciones sobre:
-1. **Transformación digital de la industria musical** - Evolución del streaming
-2. **Psicología de comunidades en línea** - Engagement y participación
-3. **Tecnologías web modernas** - React, APIs REST, autenticación OAuth
-
-### Publicaciones relacionadas
-- Guo, X. (2023). "The Evolution of the Music Industry in the Digital Age: From Records to Streaming". *Journal of Sociology and Ethnology*.
-- Panqueva, W. A. & Páez, J. A. "Plataforma telemática para la optimización de procesos en comunidades de apoyo de streamers".
-- North, D. C. (1993). "Instituciones, cambio institucional y desempeño económico". *Fondo de Cultura Económica*.
-
-### Recursos técnicos
-- [Spotify Web API Documentation](https://developer.spotify.com/documentation/web-api/)
-- [React Documentation](https://reactjs.org/docs/getting-started.html)
-- [OAuth 2.0 Authorization Framework](https://tools.ietf.org/html/rfc6749)
-
----
-
-## 📞 Contacto y Soporte
-
-- **Issues técnicos:** [GitHub Issues](https://github.com/DiegoFernandezCarv/reminiscense-React/issues)
-- **Consultas académicas:** [carlosjuliovergelwilches@gmail.com](mailto:carlosjuliovergelwilches@gmail.com)
-- **Propuestas de colaboración:** [fernandezdiego1003.faria@gmail.com](mailto:fernandezdiego1003.faria@gmail.com)
-
----
-
-> **"La música crea comunidad, la tecnología la amplifica"** - Equipo Réminiscense
-
-*Última actualización: Diciembre 2025*
-
+> *"La música crea comunidad, la tecnología la amplifica" - Equipo Réminiscense*

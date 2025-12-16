@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
-import Header from '../components/layout/Header';
+import { MapPin, Save, X } from 'lucide-react';
 
-// Configuración y constantes globales
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
 const MODE_LABELS = {
   DRIVING: 'en carro',
@@ -25,66 +25,30 @@ const CITY_BOUNDS = {
   west: -72.67,
 };
 
-/**
- * Componente MapPage - Interfaz de Mapa Interactivo y Rutas
- * 
- * Funcionalidades principales:
- * - Visualización de mapa de Pamplona mediante Google Maps API
- * - Geolocalización del usuario en tiempo real
- * - Cálculo de distancias y tiempos de viaje (Distance Matrix)
- * - Marcadores avanzados para origen y destino
- * - Filtros por modo de viaje (coche, pie, bici, bus)
- * - Selección rápida de lugares de interés predefinidos
- * 
- * @component
- * @returns {JSX.Element} Página del mapa interactivo
- * 
- * @example
- * // Acceso a la sección de mapas
- * navigate('/map');
- * 
- * @routing
- * - Path: `/map`
- * 
- * @features
- * - Carga dinámica del script de Google Maps (Bootstrap Loader)
- * - Uso de AdvancedMarkerElement y PinElement para UI moderna
- * - Restricción de vista a los límites de la ciudad (CITY_BOUNDS)
- * - Manejo de errores de API y geolocalización
- * 
- * @flow
- * 1. Carga asíncrona de librerías 'maps' y 'marker' de Google
- * 2. Inicialización del mapa centrado en Pamplona
- * 3. Interacción usuario: Clic en mapa o selección de lugar
- * 4. Cálculo automático de ruta si existe posición de usuario
- */
 const MapPage = () => {
   const navigate = useNavigate();
-  
-  // Refs para instancias de Google Maps y Servicios
+
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
   const markerUsuario = useRef(null);
   const markerDestino = useRef(null);
   const distanceService = useRef(null);
-  
-  // Refs para clases de la API (Advanced Markers)
   const AdvancedMarkerElementRef = useRef(null);
   const PinElementRef = useRef(null);
 
-  // Estados de la interfaz y lógica
   const [mapError, setMapError] = useState(null);
   const [infoText, setInfoText] = useState('Cargando mapa...');
   const [currentMode, setCurrentMode] = useState('DRIVING');
   const [userPos, setUserPos] = useState(null);
   const [savedPlaceValue, setSavedPlaceValue] = useState('');
 
-  // ========== CONFIGURACIÓN DE NAVEGACIÓN ==========
+  const [savedPoints, setSavedPoints] = useState([]);
+  const [loadingPoints, setLoadingPoints] = useState(false);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [newPointTitle, setNewPointTitle] = useState('');
+  const [tempMarkerPos, setTempMarkerPos] = useState(null);
+  const [savedMarkers, setSavedMarkers] = useState([]);
 
-  /**
-   * Filtros de navegación superior
-   * @type {Array<Object>}
-   */
   const navFilters = [
     { label: 'Todo', path: '/', isActive: false },
     { label: 'Música', path: '/music', isActive: false },
@@ -92,15 +56,118 @@ const MapPage = () => {
     { label: 'Mapa', path: '/map', isActive: true }
   ];
 
-  // ========== LÓGICA DEL MAPA (SERVICES) ==========
+  const getAuthToken = () => {
+    const t = localStorage.getItem('access_token');
+    return t && t !== 'undefined' && t !== 'null' ? t : null;
+  };
 
-  /**
-   * Calcula la distancia y tiempo entre dos puntos usando Google Distance Matrix
-   * 
-   * @param {Object} origenLatLng - Coordenadas de inicio
-   * @param {Object} destinoLatLng - Coordenadas de destino
-   * @param {string} mode - Modo de viaje (DRIVING, WALKING, etc.)
-   */
+  const fetchSavedPoints = async () => {
+    setLoadingPoints(true);
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        setSavedPoints([]);
+        setInfoText('⚠️ No hay token. Inicia sesión de nuevo.');
+        return [];
+      }
+
+      const response = await fetch(`${API_BASE_URL}/core/map/points/`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+        },
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await response.json()
+        : await response.text();
+
+      if (!response.ok) {
+        const detail =
+          typeof payload === 'object'
+            ? (payload.detail || payload.error || JSON.stringify(payload))
+            : payload;
+
+        setInfoText(`Error al cargar puntos (${response.status}): ${detail || 'Sin detalle'}`);
+        setSavedPoints([]);
+        return [];
+      }
+
+      const results = payload?.results || [];
+      setSavedPoints(results);
+      return results;
+    } catch (error) {
+      console.error('Error:', error);
+      setInfoText('Error de conexión al cargar puntos');
+      setSavedPoints([]);
+      return [];
+    } finally {
+      setLoadingPoints(false);
+    }
+  };
+
+  const savePoint = async (title, lat, lng) => {
+    const token = getAuthToken();
+
+    if (!token) {
+      setInfoText('⚠️ No hay access_token. Inicia sesión de nuevo.');
+      return null;
+    }
+
+    const nLat = Number(lat);
+    const nLng = Number(lng);
+    const safeTitle = (title || '').trim() || 'Ubicación guardada';
+
+    if (Number.isNaN(nLat) || Number.isNaN(nLng)) {
+      setInfoText('⚠️ Coordenadas inválidas');
+      return null;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/core/map/points/`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({ title: safeTitle, lat: nLat, lng: nLng }),
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await response.json()
+        : await response.text();
+
+      if (!response.ok) {
+        const detail =
+          typeof payload === 'object'
+            ? (payload.detail || payload.error || JSON.stringify(payload))
+            : payload;
+
+        setInfoText(`Error al guardar (${response.status}): ${detail || 'Sin detalle'}`);
+        return null;
+      }
+
+      setInfoText(`✓ Ubicación "${safeTitle}" guardada`);
+      await fetchSavedPoints();
+      return payload;
+    } catch (error) {
+      console.error('Error:', error);
+      setInfoText('Error de conexión al guardar');
+      return null;
+    }
+  };
+
+  const toLatLngLiteral = (pos) => {
+    if (!pos) return null;
+    if (typeof pos.lat === 'function' && typeof pos.lng === 'function') return { lat: pos.lat(), lng: pos.lng() };
+    if (typeof pos.lat === 'number' && typeof pos.lng === 'number') return { lat: pos.lat, lng: pos.lng };
+    return null;
+  };
+
   const calcularDistanciaYTiempo = (origenLatLng, destinoLatLng, mode) => {
     if (!distanceService.current || !window.google) return;
 
@@ -129,10 +196,32 @@ const MapPage = () => {
     });
   };
 
-  /**
-   * Efecto de Inicialización: Carga Google Maps API y configura el mapa
-   * Implementa el patrón "Bootstrap Loader" para carga dinámica
-   */
+  const createSavedPointMarker = (point) => {
+    if (!mapInstance.current || !AdvancedMarkerElementRef.current || !PinElementRef.current) return null;
+
+    const pinVerde = new PinElementRef.current({
+      background: "#10b981",
+      borderColor: "#065f46",
+      glyphColor: "white",
+    });
+
+    const marker = new AdvancedMarkerElementRef.current({
+      map: mapInstance.current,
+      position: { lat: point.lat, lng: point.lng },
+      title: point.title,
+      content: pinVerde.element,
+    });
+
+    marker.addListener('click', () => {
+      const pos = { lat: point.lat, lng: point.lng };
+      if (markerDestino.current) markerDestino.current.position = pos;
+      if (userPos) calcularDistanciaYTiempo(userPos, pos, currentMode);
+      else setInfoText(`Destino: ${point.title}`);
+    });
+
+    return marker;
+  };
+
   useEffect(() => {
     if (!GOOGLE_MAPS_API_KEY) {
       setMapError('Falta la API Key de Google Maps.');
@@ -144,20 +233,18 @@ const MapPage = () => {
       if (!mapRef.current) return;
 
       try {
-        // Importación de librerías específicas
         const { Map } = await window.google.maps.importLibrary("maps");
         const { AdvancedMarkerElement, PinElement } = await window.google.maps.importLibrary("marker");
-        
+
         AdvancedMarkerElementRef.current = AdvancedMarkerElement;
         PinElementRef.current = PinElement;
 
         const centro = { lat: 7.3757, lng: -72.648 };
 
-        // Instanciación del Mapa
         mapInstance.current = new Map(mapRef.current, {
           zoom: 14,
           center: centro,
-          mapId: "DEMO_MAP_ID", 
+          mapId: "DEMO_MAP_ID",
           restriction: { latLngBounds: CITY_BOUNDS, strictBounds: true },
           streetViewControl: false,
           fullscreenControl: true,
@@ -166,29 +253,28 @@ const MapPage = () => {
 
         distanceService.current = new window.google.maps.DistanceMatrixService();
 
-        // Marcador inicial (Destino por defecto)
         markerDestino.current = new AdvancedMarkerElement({
           map: mapInstance.current,
           position: centro,
           title: 'Destino',
         });
 
-        // Listener para clicks en el mapa (mueve el destino)
         mapInstance.current.addListener('click', (e) => {
-           if(e.latLng && markerDestino.current) {
-               markerDestino.current.position = e.latLng;
-           }
+          if (!e.latLng || !markerDestino.current) return;
+          markerDestino.current.position = { lat: e.latLng.lat(), lng: e.latLng.lng() };
         });
 
-        setInfoText('Elige un lugar guardado o haz clic en el mapa.');
+        setInfoText('Mapa listo. Carga tus puntos guardados o explora.');
 
+        const points = await fetchSavedPoints();
+        const markers = points.map(point => createSavedPointMarker(point)).filter(Boolean);
+        setSavedMarkers(markers);
       } catch (error) {
         console.error("Error inicializando el mapa:", error);
         setMapError("Error al inicializar el mapa: " + error.message);
       }
     };
 
-    // Google Maps Bootstrap Loader (IIFE)
     const loadGoogleMapsScript = () => {
       (function(g){var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
         key: GOOGLE_MAPS_API_KEY,
@@ -199,45 +285,41 @@ const MapPage = () => {
     if (!window.google || !window.google.maps || !window.google.maps.importLibrary) {
       loadGoogleMapsScript();
     }
-    
+
     initMapLogic();
   }, []);
 
-  /**
-   * Efecto Reactivo: Recalcula rutas al cambiar posición o modo
-   * Actualiza el listener de clicks para invocar el cálculo de distancia
-   */
+  useEffect(() => {
+    if (!mapInstance.current) return;
+
+    savedMarkers.forEach(marker => { marker.map = null; });
+
+    const newMarkers = savedPoints.map(point => createSavedPointMarker(point)).filter(Boolean);
+    setSavedMarkers(newMarkers);
+  }, [savedPoints]);
+
   useEffect(() => {
     if (!mapInstance.current || !window.google) return;
 
     window.google.maps.event.clearListeners(mapInstance.current, 'click');
 
     mapInstance.current.addListener('click', (e) => {
-      const destinoLatLng = e.latLng;
-      
-      if (markerDestino.current) {
-        markerDestino.current.position = destinoLatLng;
-      }
-      
+      if (!e.latLng) return;
+
+      const destinoLatLng = { lat: e.latLng.lat(), lng: e.latLng.lng() };
+
+      if (markerDestino.current) markerDestino.current.position = destinoLatLng;
+
       setSavedPlaceValue('');
 
-      if (userPos) {
-        calcularDistanciaYTiempo(userPos, destinoLatLng, currentMode);
-      } else {
-        setInfoText('Destino marcado. Pulsa "Usar mi ubicación actual".');
-      }
+      if (userPos) calcularDistanciaYTiempo(userPos, destinoLatLng, currentMode);
+      else setInfoText('Destino marcado. Pulsa "Usar mi ubicación actual".');
     });
 
-    if (userPos && markerDestino.current && markerDestino.current.position) {
-      calcularDistanciaYTiempo(userPos, markerDestino.current.position, currentMode);
-    }
+    const destino = toLatLngLiteral(markerDestino.current?.position);
+    if (userPos && destino) calcularDistanciaYTiempo(userPos, destino, currentMode);
   }, [userPos, currentMode]);
 
-  // ========== MANEJADORES DE EVENTOS ==========
-
-  /**
-   * Obtiene la geolocalización del navegador y actualiza el marcador del usuario
-   */
   const handleLocalizarUsuario = () => {
     if (!navigator.geolocation) {
       setInfoText('Tu navegador no soporta geolocalización.');
@@ -248,11 +330,10 @@ const MapPage = () => {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (!mapInstance.current) return;
-        
+
         const newPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserPos(newPos);
 
-        // Configuración visual del pin de usuario (Azul)
         const pinAzul = new PinElementRef.current({
           background: "#3b82f6",
           borderColor: "#1e3a8a",
@@ -273,18 +354,13 @@ const MapPage = () => {
         mapInstance.current.setCenter(newPos);
         setInfoText('Ubicación encontrada.');
 
-        if (markerDestino.current && markerDestino.current.position) {
-          calcularDistanciaYTiempo(newPos, markerDestino.current.position, currentMode);
-        }
+        const destino = toLatLngLiteral(markerDestino.current?.position);
+        if (destino) calcularDistanciaYTiempo(newPos, destino, currentMode);
       },
       (err) => setInfoText(`Error de ubicación: ${err.message}`)
     );
   };
 
-  /**
-   * Maneja el cambio en el selector de lugares guardados
-   * @param {Event} e - Evento de cambio del select
-   */
   const handleSavedPlaceChange = (e) => {
     const key = e.target.value;
     setSavedPlaceValue(key);
@@ -293,84 +369,128 @@ const MapPage = () => {
     const place = SAVED_PLACES[key];
     const destinoLatLng = { lat: place.lat, lng: place.lng };
 
-    if (markerDestino.current) {
-      markerDestino.current.position = destinoLatLng;
-    }
-    
+    if (markerDestino.current) markerDestino.current.position = destinoLatLng;
+
     mapInstance.current.setCenter(destinoLatLng);
     mapInstance.current.setZoom(15);
 
-    if (userPos) {
-      calcularDistanciaYTiempo(userPos, destinoLatLng, currentMode);
-    } else {
-      setInfoText(`Lugar "${place.name}" seleccionado.`);
+    if (userPos) calcularDistanciaYTiempo(userPos, destinoLatLng, currentMode);
+    else setInfoText(`Lugar "${place.name}" seleccionado.`);
+  };
+
+  const handleSaveCurrentLocation = () => {
+    if (!markerDestino.current || !markerDestino.current.position) {
+      setInfoText('⚠️ Marca un punto en el mapa primero');
+      return;
     }
+
+    const literal = toLatLngLiteral(markerDestino.current.position);
+    if (!literal) {
+      setInfoText('⚠️ No se pudo leer la posición marcada');
+      return;
+    }
+
+    setTempMarkerPos(literal);
+    setShowSaveDialog(true);
+  };
+
+  const handleConfirmSave = async () => {
+    const title = newPointTitle.trim();
+    if (!title) {
+      setInfoText('⚠️ Escribe un nombre para el punto');
+      return;
+    }
+
+    if (!tempMarkerPos || tempMarkerPos.lat == null || tempMarkerPos.lng == null) {
+      setInfoText('⚠️ No se pudo leer la posición marcada');
+      return;
+    }
+
+    const result = await savePoint(title, tempMarkerPos.lat, tempMarkerPos.lng);
+    if (!result) return;
+
+    setShowSaveDialog(false);
+    setNewPointTitle('');
+    setTempMarkerPos(null);
+  };
+
+  const handleGoToSavedPoint = (point) => {
+    if (!mapInstance.current) return;
+
+    const pos = { lat: point.lat, lng: point.lng };
+    mapInstance.current.setCenter(pos);
+    mapInstance.current.setZoom(16);
+
+    if (markerDestino.current) markerDestino.current.position = pos;
+
+    if (userPos) calcularDistanciaYTiempo(userPos, pos, currentMode);
+    else setInfoText(`Mostrando: ${point.title}`);
   };
 
   return (
     <MainLayout>
-      {/* --- 1. BARRA DE NAVEGACIÓN SUPERIOR (FILTROS) --- */}
-      <div className="flex items-center gap-3 py-2 mb-4" role="tablist" aria-label="Filtros de navegación principal">
-          {navFilters.map((filter) => (
-            <button
-              key={filter.label}
-              onClick={() => navigate(filter.path)}
-              className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
-                filter.isActive
-                  ? 'bg-white text-black'
-                  : 'bg-gray-800 text-white hover:bg-gray-700'
-              }`}
-              role="tab"
-              aria-selected={filter.isActive}
-            >
-              {filter.label}
-            </button>
-          ))}
+      <div className="flex items-center gap-3 py-2 mb-4" role="tablist">
+        {navFilters.map((filter) => (
+          <button
+            key={filter.label}
+            onClick={() => navigate(filter.path)}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold transition-all ${
+              filter.isActive
+                ? 'bg-white text-black'
+                : 'bg-gray-800 text-white hover:bg-gray-700'
+            }`}
+          >
+            {filter.label}
+          </button>
+        ))}
       </div>
-      
-      {/* --- 2. CONTENEDOR PRINCIPAL DEL MAPA --- */}
+
       <div className="p-4 flex justify-center">
-        <div className="w-full max-w-5xl space-y-4">
+        <div className="w-full max-w-6xl space-y-4">
           <div className="bg-slate-950/80 rounded-2xl p-4 shadow-2xl border border-slate-700/60">
-            <h2 className="text-white text-xl font-semibold mb-2">Mapa de Pamplona</h2>
-            
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-white text-xl font-semibold">Mapa de Pamplona</h2>
+              <button
+                onClick={handleSaveCurrentLocation}
+                className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-full text-sm font-medium transition"
+              >
+                <Save size={16} />
+                Guardar punto actual
+              </button>
+            </div>
+
             {mapError ? (
               <div className="bg-red-500/20 border border-red-500 text-red-100 p-4 rounded-xl text-center">
                 ⚠️ {mapError}
               </div>
             ) : (
-              <div className="grid md:grid-cols-[2fr,1.1fr] gap-4">
-                
-                {/* Visualización del Mapa */}
-                <div className="rounded-xl overflow-hidden border border-slate-700 bg-slate-900 relative h-[60vh]">
-                   <div ref={mapRef} className="w-full h-full" />
+              <div className="grid lg:grid-cols-[2fr,1fr] gap-4">
+                <div className="rounded-xl overflow-hidden border border-slate-700 bg-slate-900 relative h-[65vh]">
+                  <div ref={mapRef} className="w-full h-full" />
                 </div>
 
-                {/* Sidebar de Controles */}
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 max-h-[65vh] overflow-y-auto">
                   <button
                     onClick={handleLocalizarUsuario}
                     className="bg-sky-400 text-slate-950 rounded-full px-4 py-2 font-medium shadow-lg hover:bg-sky-300 transition"
                   >
-                    Usar mi ubicación actual
+                    📍 Usar mi ubicación actual
                   </button>
 
-                  {/* Selector de Lugares Guardados */}
                   <div className="bg-slate-900/80 rounded-xl border border-slate-700 p-3">
-                    <label className="text-xs uppercase text-slate-400 block mb-1">Lugares guardados</label>
+                    <label className="text-xs uppercase text-slate-400 block mb-1">Lugares rápidos</label>
                     <select
                       value={savedPlaceValue}
                       onChange={handleSavedPlaceChange}
                       className="w-full px-3 py-2 rounded-full bg-slate-950 border border-slate-700 text-sm text-slate-100"
                     >
-                      <option value="">Selecciona un lugar...</option>
+                      <option value="">Selecciona...</option>
                       {Object.entries(SAVED_PLACES).map(([key, place]) => (
                         <option key={key} value={key}>{place.name}</option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Selector de Modo de Viaje */}
                   <div className="bg-slate-900/80 rounded-xl border border-slate-700 p-3">
                     <label className="text-xs uppercase text-slate-400 block mb-1">Modo de viaje</label>
                     <div className="flex flex-wrap gap-2">
@@ -379,8 +499,8 @@ const MapPage = () => {
                           key={mode}
                           onClick={() => setCurrentMode(mode)}
                           className={`px-3 py-1 rounded-full border text-xs transition ${
-                            currentMode === mode 
-                              ? 'bg-slate-100 text-slate-900 font-bold border-white' 
+                            currentMode === mode
+                              ? 'bg-slate-100 text-slate-900 font-bold border-white'
                               : 'bg-slate-900 text-slate-300 border-slate-600'
                           }`}
                         >
@@ -390,10 +510,32 @@ const MapPage = () => {
                     </div>
                   </div>
 
-                  {/* Panel de Estado/Resultados */}
                   <div className="bg-slate-900/80 rounded-xl border border-slate-700 p-3">
                     <div className="text-xs uppercase text-slate-400 mb-1">Estado</div>
                     <div className="text-sm font-medium text-sky-200">{infoText}</div>
+                  </div>
+
+                  <div className="bg-slate-900/80 rounded-xl border border-slate-700 p-3">
+                    <div className="text-xs uppercase text-slate-400 mb-2 flex items-center justify-between">
+                      <span>Mis ubicaciones guardadas</span>
+                      {loadingPoints && <span className="text-sky-400">Cargando...</span>}
+                    </div>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {savedPoints.length === 0 ? (
+                        <p className="text-slate-500 text-sm italic">No tienes puntos guardados aún</p>
+                      ) : (
+                        savedPoints.map((point) => (
+                          <button
+                            key={point.id}
+                            onClick={() => handleGoToSavedPoint(point)}
+                            className="w-full flex items-center gap-2 bg-slate-950 hover:bg-slate-800 p-2 rounded-lg transition text-left"
+                          >
+                            <MapPin size={16} className="text-emerald-400 flex-shrink-0" />
+                            <span className="text-sm text-slate-200 flex-1 truncate">{point.title}</span>
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -401,6 +543,47 @@ const MapPage = () => {
           </div>
         </div>
       </div>
+
+      {showSaveDialog && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-slate-900 rounded-2xl p-6 max-w-md w-full border border-slate-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-white text-lg font-semibold">Guardar ubicación</h3>
+              <button
+                onClick={() => setShowSaveDialog(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={newPointTitle}
+              onChange={(e) => setNewPointTitle(e.target.value)}
+              placeholder="Ej: Mi casa, Gimnasio, Restaurante favorito..."
+              className="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white mb-4"
+              autoFocus
+              onKeyDown={(e) => e.key === 'Enter' && handleConfirmSave()}
+            />
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowSaveDialog(false)}
+                className="flex-1 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleConfirmSave}
+                className="flex-1 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition font-medium"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </MainLayout>
   );
 };

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Library, Music4, ListMusic, Plus, Search, Mic2, X, ListFilter } from 'lucide-react';
+import { Library, Music4, ListMusic, Plus, Search, Mic2, X, ListFilter, MessageSquare  } from 'lucide-react';
 import { useLibraryData } from '../../hooks/useLibraryData';
 import HighlightedText from '../common/HighlightedText';
 import DropdownMenu from '../common/DropdownMenu';
@@ -203,6 +203,13 @@ const Sidebar = () => {
     { label: 'Creador', value: 'creator' },
   ];
 
+  const handleForumClick = () => {
+    navigate('/forum');
+  };
+
+  const isForumActive = location.pathname === '/forum';
+  const isBibliotecaActive = location.pathname === '/library';
+
   const currentSortLabel = sortOptions.find(opt => opt.value === sortOption)?.label || 'Recientes';
 
   return (
@@ -210,24 +217,37 @@ const Sidebar = () => {
       
       {/* HEADER */}
       <div className="p-5 pb-3 flex-shrink-0 shadow-sm z-10">
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <button 
+              onClick={handleLibraryClick}
+              className={`flex items-center gap-3 transition-colors group outline-none ${isBibliotecaActive ? 'text-purple-500' : 'hover:text-white'}`}
+            >
+              <Library 
+                size={24} 
+                className={`${isBibliotecaActive ? 'text-purple-500' : 'text-gray-400 group-hover:text-white'} transition-colors`} 
+              />
+              <span className="font-bold text-[15px]">Tu biblioteca</span>
+            </button>
+          </div>
+        </div>
+
+
+        {/* --- BOTÓN FORO --- */}
         <div className="flex items-center justify-between mb-4">
           <button 
-            onClick={handleLibraryClick}
-            className="flex items-center gap-3 hover:text-white transition-colors group outline-none"
+            onClick={handleForumClick}
+            className={`flex items-center gap-3 transition-colors group outline-none ${isForumActive ? 'text-purple-500' : 'hover:text-white'}`}
           >
-            <Library size={24} className="text-gray-400 group-hover:text-white transition-colors" />
-            <span className="font-bold text-[15px]">Tu biblioteca</span>
-          </button>
-          
-          <button className="p-2 hover:bg-white/10 rounded-full hover:text-white transition-all">
-            <Plus size={18} />
+            <MessageSquare size={24} className={`${isForumActive ? 'text-purple-500' : 'text-gray-400 group-hover:text-white'} transition-colors`} />
+            <span className="font-bold text-[15px]">Comunidad</span>
           </button>
         </div>
 
         {/* FILTROS */}
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
           {activeFilter && (
-             <button onClick={resetFilter} className="bg-[#2a2a2a] hover:bg-[#3a3a3a] text-white p-1.5 rounded-full transition-all flex-shrink-0 animate-fade-in">
+             <button onClick={resetFilter} className="bg-[#090139] hover:bg-[#3a3a3a] text-white p-1.5 rounded-full transition-all flex-shrink-0 animate-fade-in">
                <X size={16} />
              </button>
           )}
